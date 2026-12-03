@@ -1,0 +1,54 @@
+from pathlib import Path
+
+html = r'''<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTSM — CS2 Statistics</title>
+<style>
+:root{--bg:#070b14;--panel:#101827;--line:#1c2a40;--blue:#36a9ff;--muted:#91a2b9;--white:#eef5ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#102947 0,transparent 35%),var(--bg);color:var(--white);font:15px/1.5 Inter,system-ui,Arial}
+header{padding:24px max(18px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:26px;font-weight:900;letter-spacing:3px;color:var(--blue)}.tag{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:24px 18px 80px}.hero{padding:25px;border:1px solid #21466a;border-radius:18px;background:linear-gradient(120deg,#10233a,#0c1422 70%);margin-bottom:22px}
+h1{font-size:clamp(27px,6vw,42px);margin:0 0 8px}.sub{color:var(--muted);margin:0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.stat b{display:block;font-size:23px;color:var(--blue)}.stat span{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:8px;overflow:auto;margin:18px 0}nav button,.tab{white-space:nowrap;background:#111d2e;color:var(--muted);border:1px solid var(--line);padding:10px 15px;border-radius:10px;cursor:pointer}nav button.active{color:white;border-color:var(--blue);background:#12304c}
+h2{font-size:20px;margin:20px 0 12px}.rank{display:grid;grid-template-columns:42px 1fr auto;gap:12px;align-items:center;padding:13px;border-bottom:1px solid var(--line)}.rank:last-child{border:0}.num{font-weight:900;color:var(--blue)}.player{font-weight:700}.small{font-size:12px;color:var(--muted)}.score{font-weight:800}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pod{padding:16px 8px;text-align:center;border-radius:12px;background:#111d2e;border:1px solid var(--line)}.pod strong{display:block;font-size:20px}.gold{color:#ffd45c}.silver{color:#cbd5e1}.bronze{color:#d99a6b}
+.note{margin-top:20px;color:var(--muted);font-size:12px}.empty{color:var(--muted);padding:20px;text-align:center}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.podium{grid-template-columns:1fr}.rank{grid-template-columns:32px 1fr auto}}
+</style></head>
+<body>
+<header><div><div class="logo">HTSM</div><div class="tag">CS2 COMPETITIVE STATISTICS</div></div><div class="tag">BETA</div></header>
+<main>
+<section class="hero"><h1>Тоглолтын статистик.</h1><p class="sub">Тоглогчдын үзүүлэлт, рейтинг болон тоглолтын түүх.</p>
+<div class="stats"><div class="stat"><b id="playersCount">0</b><span>ТОГЛОГЧ</span></div><div class="stat"><b id="matchesCount">0</b><span>ТОГЛОЛТ</span></div><div class="stat"><b id="leaderScore">—</b><span>ТЭРГҮҮЛЭГЧИЙН ОНОО</span></div></div></section>
+<nav><button class="active" data-tab="home">Нүүр</button><button data-tab="ranking">Рейтинг</button><button data-tab="players">Тоглогчид</button><button data-tab="matches">Тоглолтууд</button><button data-tab="compare">Харьцуулалт</button><button data-tab="awards">Шагнал</button></nav>
+<section id="content"></section>
+<p class="note">Энэ нь эхний frontend хувилбар. Одоогоор Google Sheets сервертэй холбогдоогүй тул оруулсан мэдээлэл нийт хэрэглэгчдэд синк хийхгүй.</p>
+</main>
+<script>
+const roster=["HashkaR4","My Little Princess","Mercy","Амидурал","Lucky","Alexander Petrovic","[ATOMIC] NARA Gishvvn","There's a candy in my island","Ferrari peek","X1NO","Killer Queen","The ancient one","(-)/HI","Barsaa"];
+const state={players:roster.map(name=>({name,k:0,d:0,a:0,hs:0,mvp:0,wins:0,matches:0})),matches:[]};
+function score(p){return p.k*1.5+p.a*.75-p.d*.5+(p.hs||0)*.05+p.wins*5+p.mvp*5}
+function sorted(){return [...state.players].sort((a,b)=>score(b)-score(a))}
+function render(tab="home"){
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+const list=sorted(),c=document.querySelector("#content");
+document.querySelector("#playersCount").textContent=state.players.length;
+document.querySelector("#matchesCount").textContent=state.matches.length;
+document.querySelector("#leaderScore").textContent=list.length?score(list[0]).toFixed(1):"—";
+if(tab==="home"){c.innerHTML=`<h2>TOP 3</h2><div class="podium">${list.slice(0,3).map((p,i)=>`<div class="pod"><span class="${["gold","silver","bronze"][i]}">${["🥇","🥈","🥉"][i]}</span><strong>${p.name}</strong><span class="small">${score(p).toFixed(1)} оноо</span></div>`).join("")}</div><h2>Шилдэг тоглогчид</h2>${rows(list.slice(0,10))}`}
+else if(tab==="ranking")c.innerHTML=`<h2>Нийт рейтинг</h2>${rows(list)}`;
+else if(tab==="players")c.innerHTML=`<h2>Тоглогчид</h2>${state.players.map(p=>`<div class="rank"><div class="num">●</div><div><div class="player">${p.name}</div><div class="small">K ${p.k} · D ${p.d} · A ${p.a} · HS ${p.hs}%</div></div><div class="score">${score(p).toFixed(1)}</div></div>`).join("")}`;
+else if(tab==="matches")c.innerHTML='<h2>Тоглолтын түүх</h2><div class="empty">Одоогоор тоглолтын мэдээлэл нэмэгдээгүй байна.</div>';
+else if(tab==="compare")c.innerHTML='<h2>Харьцуулалт</h2><div class="empty">Google Sheets холболт хийгдсэний дараа тоглогчдыг харьцуулах боломж нэмэгдэнэ.</div>';
+else c.innerHTML='<h2>Шагнал</h2><div class="empty">Одоогоор шагналын мэдээлэл алга.</div>';
+}
+function rows(arr){return arr.map((p,i)=>`<div class="rank"><div class="num">${i+1}</div><div><div class="player">${p.name}</div><div class="small">K ${p.k} · D ${p.d} · A ${p.a}</div></div><div class="score">${score(p).toFixed(1)}</div></div>`).join("")}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>render(b.dataset.tab)));render();
+</script></body></html>'''
+path = Path("/mnt/data/HTSM-index.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created {path} ({path.stat().st_size} bytes)")
